@@ -155,6 +155,13 @@ nav a.active { color: var(--accent); }
   letter-spacing: -0.02em;
 }
 
+.award .why {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
 .award .who {
   margin: 0;
   font-size: 1rem;

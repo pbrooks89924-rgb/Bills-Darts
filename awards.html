@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Awards - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <header>
@@ -19,24 +19,24 @@
         <img src="trophy-spawny.jpg" alt="Lucky gold trophy">
         <div>
           <h2>Spawny twat award</h2>
+          <p class="why">Most correct scores</p>
           <p class="who" id="exact-who">Loading…</p>
-          <p class="count" id="exact-count"></p>
         </div>
       </article>
       <article class="award">
         <img src="trophy-consistency.jpg" alt="Neat silver trophy">
         <div>
           <h2>Consistency</h2>
+          <p class="why">Most correct results</p>
           <p class="who" id="correct-who">Loading…</p>
-          <p class="count" id="correct-count"></p>
         </div>
       </article>
       <article class="award">
         <img src="trophy-spoon.jpg" alt="Wooden spoon trophy">
         <div>
           <h2>Dick of the comp</h2>
+          <p class="why">Most incorrect results</p>
           <p class="who" id="wrong-who">Loading…</p>
-          <p class="count" id="wrong-count"></p>
         </div>
       </article>
     </div>
@@ -97,7 +97,7 @@
       store[email].count += 1;
     }
 
-    function winnerText(store, empty, unit) {
+    function winnerText(store, empty) {
       var best = 0;
       var names = [];
       Object.keys(store).forEach(function (email) {
@@ -109,8 +109,8 @@
           names.push(row.name);
         }
       });
-      if (!best) return { who: empty, count: '' };
-      return { who: names.join(', '), count: best + ' ' + unit };
+      if (!best) return empty;
+      return names.join(', ') + ' (' + best + ')';
     }
 
     function show(id, text) {
@@ -139,15 +139,9 @@
         if (guessed && guessed === actual) bump(correct, email, name);
         else bump(wrong, email, name);
       });
-      var exacts = winnerText(exact, 'No results yet', 'exact scores');
-      var corrects = winnerText(correct, 'No results yet', 'correct results');
-      var wrongs = winnerText(wrong, 'No results yet', 'wrong results');
-      show('exact-who', exacts.who);
-      show('exact-count', exacts.count);
-      show('correct-who', corrects.who);
-      show('correct-count', corrects.count);
-      show('wrong-who', wrongs.who);
-      show('wrong-count', wrongs.count);
+      show('exact-who', winnerText(exact, 'No results yet'));
+      show('correct-who', winnerText(correct, 'No results yet'));
+      show('wrong-who', winnerText(wrong, 'No results yet'));
     });
   </script>
   <nav>
