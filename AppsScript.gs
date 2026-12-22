@@ -28,7 +28,7 @@ function setupSheets() {
     ['CurrentRound', 'Last32'],
     ['ScriptURL', ''],
     ['SiteName', 'Bills Darts Predictor'],
-    ['ScoringNote', '5 exact score, 2 correct winner, 0 wrong']
+    ['ScoringNote', '3 exact score, 1 correct winner, 0 wrong']
   ]);
   config.getRange(1, 1, 1, 2).setFontWeight('bold');
 
@@ -400,11 +400,11 @@ function recalculatePointsForRound(ss, round) {
     const predS2 = Number(predData[i][5]);
     let points = 0;
     if (predS1 === actual.score1 && predS2 === actual.score2) {
-      points = 5;
+      points = 3;
     } else {
       const actualWinner = actual.score1 > actual.score2 ? 1 : 2;
       const predWinner = predS1 > predS2 ? 1 : 2;
-      if (actualWinner === predWinner) points = 2;
+      if (actualWinner === predWinner) points = 1;
     }
     predsSheet.getRange(i + 1, 7).setValue(points);
   }
