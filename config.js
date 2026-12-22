@@ -4,24 +4,22 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzg6kPJT9GquUczpmLOF
 (function () {
   var taps = 0;
   var timer = 0;
-  document.addEventListener('click', function (event) {
-    var title = event.target.closest && event.target.closest('header h1');
-    if (!title) {
+  document.addEventListener('pointerup', function (event) {
+    var header = event.target.closest && event.target.closest('header');
+    if (!header) {
       taps = 0;
       return;
     }
     taps += 1;
     clearTimeout(timer);
-    timer = setTimeout(function () { taps = 0; }, 600);
+    timer = setTimeout(function () { taps = 0; }, 700);
     if (taps < 3) return;
     taps = 0;
     if (window.getSelection) {
       var selection = window.getSelection();
       if (selection) selection.removeAllRanges();
     }
-    if (!/\/admin\.html$/.test(location.pathname) && location.pathname.slice(-10) !== 'admin.html') {
-      location.href = 'admin.html';
-    }
-  });
+    if (location.pathname.slice(-10) !== 'admin.html') location.href = 'admin.html';
+  }, true);
 })();
 
