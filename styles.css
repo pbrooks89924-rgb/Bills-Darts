@@ -120,6 +120,53 @@ nav a {
 
 nav a.active { color: var(--accent); }
 
+.awards {
+  min-height: calc(100dvh - 8.6rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.award {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem 0.45rem 0.35rem;
+  background: rgba(24, 24, 28, 0.9);
+  border-radius: 1rem;
+}
+
+.award img {
+  width: 38%;
+  height: 100%;
+  max-height: 32vh;
+  object-fit: contain;
+  flex: none;
+}
+
+.award h2 {
+  margin: 0 0 0.3rem;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+
+.award .who {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.award .count {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--border);

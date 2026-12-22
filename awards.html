@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Awards - Bills Darts Predictor</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css?v=13">
+</head>
+<body>
+  <header>
+    <h1>Billsys Predictions</h1>
+    <p class="kicker">Awards</p>
+  </header>
+
+  <div class="container">
+    <div class="awards" id="awards">
+      <article class="award">
+        <img src="trophy-spawny.jpg" alt="Lucky gold trophy">
+        <div>
+          <h2>Spawny twat award</h2>
+          <p class="who" id="exact-who">Loading…</p>
+          <p class="count" id="exact-count"></p>
+        </div>
+      </article>
+      <article class="award">
+        <img src="trophy-consistency.jpg" alt="Neat silver trophy">
+        <div>
+          <h2>Consistency</h2>
+          <p class="who" id="correct-who">Loading…</p>
+          <p class="count" id="correct-count"></p>
+        </div>
+      </article>
+      <article class="award">
+        <img src="trophy-spoon.jpg" alt="Wooden spoon trophy">
+        <div>
+          <h2>Dick of the comp</h2>
+          <p class="who" id="wrong-who">Loading…</p>
+          <p class="count" id="wrong-count"></p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script src="busy.js?v=1"></script>
+  <script>
+    var SHEET = 'https://docs.google.com/spreadsheets/d/1sMbwGymuC5pK1w8wVjNQTGtdMOV1NMYde6kIanjkv70/gviz/tq?tqx=out:json;responseHandler:';
+
+    function loadSheet(name, handler) {
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(rows) {
+          if (done) return;
+          done = true;
+          resolve(rows || []);
+        }
+        window[handler] = function (response) {
+          var rows = [];
+          try {
+            var cols = (response.table && response.table.cols) || [];
+            var labels = cols.map(function (col) { return col.label || col.id; });
+            ((response.table && response.table.rows) || []).forEach(function (row) {
+              var obj = {};
+              labels.forEach(function (label, index) {
+                var cell = row.c && row.c[index];
+                obj[label] = cell ? cell.v : '';
+              });
+              rows.push(obj);
+            });
+          } catch (e) {}
+          finish(rows);
+        };
+        var script = document.createElement('script');
+        script.src = SHEET + handler + '&sheet=' + encodeURIComponent(name);
+        script.onerror = function () { finish([]); };
+        document.head.appendChild(script);
+        setTimeout(function () { finish([]); }, 8000);
+      });
+    }
+
+    function finished(match) {
+      var s1 = Number(match.Score1);
+      var s2 = Number(match.Score2);
+      var firstTo = Number(match.FirstTo);
+      return Number.isFinite(s1) && Number.isFinite(s2) && firstTo > 0 && Math.max(s1, s2) === firstTo && Math.min(s1, s2) < firstTo;
+    }
+
+    function side(a, b) {
+      if (a > b) return 1;
+      if (b > a) return 2;
+      return 0;
+    }
+
+    function bump(store, email, name) {
+      if (!store[email]) store[email] = { name: name || email, count: 0 };
+      if (name) store[email].name = name;
+      store[email].count += 1;
+    }
+
+    function winnerText(store, empty, unit) {
+      var best = 0;
+      var names = [];
+      Object.keys(store).forEach(function (email) {
+        var row = store[email];
+        if (row.count > best) {
+          best = row.count;
+          names = [row.name];
+        } else if (row.count === best) {
+          names.push(row.name);
+        }
+      });
+      if (!best) return { who: empty, count: '' };
+      return { who: names.join(', '), count: best + ' ' + unit };
+    }
+
+    function show(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    Promise.all([loadSheet('Matches', 'awardsMatches'), loadSheet('Predictions', 'awardsPredictions')]).then(function (loaded) {
+      var matches = {};
+      loaded[0].forEach(function (match) {
+        if (match.MatchID && finished(match)) matches[String(match.MatchID)] = match;
+      });
+      var exact = {};
+      var correct = {};
+      var wrong = {};
+      loaded[1].forEach(function (pick) {
+        var match = matches[String(pick.MatchID || '')];
+        if (!match) return;
+        var email = String(pick.Email || '').toLowerCase();
+        if (!email) return;
+        var name = pick.Name || email;
+        var actual = side(Number(match.Score1), Number(match.Score2));
+        var guessed = side(Number(pick.PredScore1), Number(pick.PredScore2));
+        if (Number(pick.PredScore1) === Number(match.Score1) && Number(pick.PredScore2) === Number(match.Score2)) {
+          bump(exact, email, name);
+        }
+        if (guessed && guessed === actual) bump(correct, email, name);
+        else bump(wrong, email, name);
+      });
+      var exacts = winnerText(exact, 'No results yet', 'exact scores');
+      var corrects = winnerText(correct, 'No results yet', 'correct results');
+      var wrongs = winnerText(wrong, 'No results yet', 'wrong results');
+      show('exact-who', exacts.who);
+      show('exact-count', exacts.count);
+      show('correct-who', corrects.who);
+      show('correct-count', corrects.count);
+      show('wrong-who', wrongs.who);
+      show('wrong-count', wrongs.count);
+    });
+  </script>
+  <nav>
+    <a href="index.html">Predict</a>
+    <a href="leaderboard.html">Table</a>
+    <a href="awards.html" class="active">Awards</a>
+  </nav>
+</body>
+</html>
