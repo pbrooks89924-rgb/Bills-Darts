@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Results - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <header>
@@ -52,7 +52,7 @@
 
   <script src="wheels.js?v=4"></script>
   <script src="config.js?v=3"></script>
-  <script src="busy.js?v=1"></script>
+  <script src="busy.js?v=2"></script>
   <script>
     let matches = [];
 
@@ -62,14 +62,14 @@
         const res = await fetch(`${SCRIPT_URL}?action=matches&round=${round}`);
         matches = await res.json();
         if (!matches.length) {
-          alert('No matches found for this round');
+          popup('No matches found for this round');
           return;
         }
         document.getElementById('round-label').textContent = `Enter results for ${round}`;
         document.getElementById('results-card').classList.remove('hidden');
         renderMatches();
       } catch (e) {
-        alert('Error loading matches');
+        popup('Error loading matches');
       }
     }
 
@@ -116,7 +116,7 @@
           skipped += 1;
         }
       });
-      if (!results.length) return alert('No finished scores to save. Leave unplayed matches on a level score.');
+      if (!results.length) return popup('No finished scores to save. Leave unplayed matches on a level score.');
 
       showStatus('Submitting...', '');
       try {
@@ -172,14 +172,14 @@
         });
         const data = await res.json();
         if (!data.success) {
-          alert(data.error === 'Unknown action'
+          popup(data.error === 'Unknown action'
             ? 'The published script is still the old one. Paste AppsScript.gs into Apps Script, then Deploy → Manage deployments → New version.'
             : (data.error || 'Could not update the lock. Redeploy the Apps Script.'));
           return;
         }
         setLockUi(data.predictionsLocked === true);
       } catch (e) {
-        alert('Could not update the lock. Redeploy the Apps Script.');
+        popup('Could not update the lock. Redeploy the Apps Script.');
       }
     }
 

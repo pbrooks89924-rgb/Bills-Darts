@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <header>
@@ -37,7 +37,7 @@
 
   <script src="wheels.js?v=4"></script>
   <script src="config.js?v=3"></script>
-  <script src="busy.js?v=1"></script>
+  <script src="busy.js?v=2"></script>
   <script>
     let currentUser = null;
     let currentRound = 'Last32';
@@ -140,7 +140,7 @@
       if (event) event.preventDefault();
       const name = document.getElementById('user-name').value.trim();
       const email = document.getElementById('user-email').value.trim().toLowerCase();
-      if (!name || !email.includes('@')) return alert('Please enter a name and a valid email');
+      if (!name || !email.includes('@')) return popup('Please enter a name and a valid email');
       currentUser = { name, email };
       try { localStorage.setItem('dartsUser', JSON.stringify(currentUser)); } catch (e) {}
       document.getElementById('user-setup').classList.add('hidden');
@@ -171,6 +171,7 @@
         matches = await res.json();
         await loadMyPicks();
         renderMatches();
+        if (predictionsLocked) popup('Selections locked');
       } catch (e) {
         showStatus('Could not load matches. Check SCRIPT_URL in config.js', 'error');
       }
@@ -212,12 +213,11 @@
       const button = document.getElementById('submit-predictions');
       const open = matches.some(function (match) { return !matchDone(match); });
       if (button) button.disabled = predictionsLocked || !open;
-      if (predictionsLocked) alert('Selections locked');
     }
 
     async function submitPredictions() {
       if (predictionsLocked) {
-        alert('Selections locked');
+        popup('Selections locked');
         return;
       }
       const rows = document.querySelectorAll('.match-card');
@@ -233,7 +233,7 @@
         if (isNaN(s1) || isNaN(s2)) { valid = false; return; }
         if (Math.max(s1, s2) !== Number(match.FirstTo) || Math.min(s1, s2) >= Number(match.FirstTo)) {
           valid = false;
-          alert(`Invalid score for ${match.Player1} vs ${match.Player2}. One player must reach exactly ${match.FirstTo}, the other less.`);
+          popup(`Invalid score for ${match.Player1} vs ${match.Player2}. One player must reach exactly ${match.FirstTo}, the other less.`);
           return;
         }
         predictions.push({ matchId: row.dataset.id, score1: s1, score2: s2 });

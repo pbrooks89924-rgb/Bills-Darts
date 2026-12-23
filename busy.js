@@ -33,4 +33,21 @@
       throw err;
     });
   };
+  window.popup = function (message) {
+    var root = document.getElementById("site-popup");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "site-popup";
+      root.className = "site-popup";
+      root.hidden = true;
+      root.innerHTML = '<div class="site-popup-card" role="alertdialog" aria-modal="true"><p></p><button type="button">OK</button></div>';
+      root.querySelector("button").addEventListener("click", function () { root.hidden = true; });
+      root.addEventListener("click", function (event) {
+        if (event.target === root) root.hidden = true;
+      });
+      document.body.appendChild(root);
+    }
+    root.querySelector("p").textContent = message == null ? "" : String(message);
+    root.hidden = false;
+  };
 })();

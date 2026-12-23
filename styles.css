@@ -321,6 +321,36 @@ th { color: var(--muted); font-weight: 600; }
   pointer-events: none;
 }
 .busy[hidden] { display: none; }
+
+.site-popup {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(7, 7, 8, 0.72);
+}
+
+.site-popup[hidden] { display: none; }
+
+.site-popup-card {
+  width: min(100%, 20rem);
+  background: rgba(24, 24, 28, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.15rem 1rem 0.95rem;
+  text-align: center;
+}
+
+.site-popup-card p {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.site-popup-card button { margin-top: 0; width: 100%; }
 .spin {
   width: 2.75rem;
   height: 2.75rem;
