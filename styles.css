@@ -128,8 +128,8 @@ nav a.active { color: var(--accent); }
 }
 
 .award {
-  flex: 1;
-  min-height: 0;
+  flex: none;
+  min-height: 30vh;
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -140,8 +140,7 @@ nav a.active { color: var(--accent); }
 
 .award img {
   width: 38%;
-  height: 100%;
-  max-height: 32vh;
+  height: 26vh;
   object-fit: contain;
   flex: none;
 }

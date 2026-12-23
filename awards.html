@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Awards - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <header>
@@ -29,6 +29,14 @@
           <h2>Arra's!</h2>
           <p class="why">Most correct results</p>
           <p class="who" id="correct-who">Loading…</p>
+        </div>
+      </article>
+      <article class="award">
+        <img src="trophy-nearly.jpg" alt="Trophy with the lid just off">
+        <div>
+          <h2>Nearly man</h2>
+          <p class="why">One leg off the real score</p>
+          <p class="who" id="nearly-who">Loading…</p>
         </div>
       </article>
       <article class="award">
@@ -124,6 +132,7 @@
       });
       var exact = {};
       var correct = {};
+      var nearly = {};
       var wrong = {};
       loaded[1].forEach(function (pick) {
         var match = matches[String(pick.MatchID || '')];
@@ -131,16 +140,22 @@
         var email = String(pick.Email || '').toLowerCase();
         if (!email) return;
         var name = pick.Name || email;
-        var actual = side(Number(match.Score1), Number(match.Score2));
-        var guessed = side(Number(pick.PredScore1), Number(pick.PredScore2));
-        if (Number(pick.PredScore1) === Number(match.Score1) && Number(pick.PredScore2) === Number(match.Score2)) {
+        var pred1 = Number(pick.PredScore1);
+        var pred2 = Number(pick.PredScore2);
+        var score1 = Number(match.Score1);
+        var score2 = Number(match.Score2);
+        var actual = side(score1, score2);
+        var guessed = side(pred1, pred2);
+        if (pred1 === score1 && pred2 === score2) {
           bump(exact, email, name);
         }
         if (guessed && guessed === actual) bump(correct, email, name);
         else bump(wrong, email, name);
+        if (Math.abs(pred1 - score1) + Math.abs(pred2 - score2) === 1) bump(nearly, email, name);
       });
       show('exact-who', winnerText(exact, 'No results yet'));
       show('correct-who', winnerText(correct, 'No results yet'));
+      show('nearly-who', winnerText(nearly, 'No results yet'));
       show('wrong-who', winnerText(wrong, 'No results yet'));
     });
   </script>
