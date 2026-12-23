@@ -141,6 +141,7 @@
       const el = document.getElementById('status');
       el.textContent = msg;
       el.className = 'status ' + type;
+      if (type === 'success') popup(msg);
     }
 
     function setLockUi(on) {
