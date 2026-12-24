@@ -302,7 +302,6 @@
     }
 
     loadLock();
-    loadEntryCount();
 
     var SHEET = 'https://docs.google.com/spreadsheets/d/1sMbwGymuC5pK1w8wVjNQTGtdMOV1NMYde6kIanjkv70/gviz/tq?tqx=out:json;responseHandler:';
     var missingEntrants = [];
@@ -334,7 +333,7 @@
           finish(rows);
         };
         var script = document.createElement('script');
-        script.src = SHEET + handler + '&sheet=' + encodeURIComponent(name);
+        script.src = SHEET + handler + '&headers=1&sheet=' + encodeURIComponent(name);
         script.onerror = function () { finish([]); };
         document.head.appendChild(script);
         setTimeout(function () { finish([]); }, 8000);
@@ -404,6 +403,8 @@
       }
       root.hidden = false;
     }
+
+    loadEntryCount();
   </script>
   <nav>
     <a href="index.html">Predict</a>
