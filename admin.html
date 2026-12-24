@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <header>
@@ -15,6 +15,7 @@
 
   <div class="container">
     <div class="card">
+      <button type="button" id="entry-count" class="entry-count" onclick="showMissing()">Checking who has entered…</button>
       <div class="lock-row">
         <div>
           <h2>Lock predictions</h2>
@@ -58,6 +59,14 @@
       <div id="match-list"></div>
       <button onclick="submitMatches()" class="secondary">Submit all matches to sheet</button>
       <div id="status"></div>
+    </div>
+  </div>
+
+  <div id="missing-popup" class="site-popup" hidden onclick="if (event.target === this) this.hidden = true">
+    <div class="site-popup-card" role="dialog" aria-modal="true">
+      <p id="missing-title">Yet to enter</p>
+      <ul id="missing-list"></ul>
+      <button type="button" onclick="document.getElementById('missing-popup').hidden = true">OK</button>
     </div>
   </div>
 
@@ -293,6 +302,111 @@
     }
 
     loadLock();
+    loadEntryCount();
+
+    var SHEET = 'https://docs.google.com/spreadsheets/d/1sMbwGymuC5pK1w8wVjNQTGtdMOV1NMYde6kIanjkv70/gviz/tq?tqx=out:json;responseHandler:';
+    var missingEntrants = [];
+    var entryRound = '';
+    var entryReady = false;
+
+    function loadSheet(name, handler) {
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(rows) {
+          if (done) return;
+          done = true;
+          resolve(rows || []);
+        }
+        window[handler] = function (response) {
+          var rows = [];
+          try {
+            var cols = (response.table && response.table.cols) || [];
+            var labels = cols.map(function (col) { return col.label || col.id; });
+            ((response.table && response.table.rows) || []).forEach(function (row) {
+              var obj = {};
+              labels.forEach(function (label, index) {
+                var cell = row.c && row.c[index];
+                obj[label] = cell ? cell.v : '';
+              });
+              rows.push(obj);
+            });
+          } catch (e) {}
+          finish(rows);
+        };
+        var script = document.createElement('script');
+        script.src = SHEET + handler + '&sheet=' + encodeURIComponent(name);
+        script.onerror = function () { finish([]); };
+        document.head.appendChild(script);
+        setTimeout(function () { finish([]); }, 8000);
+      });
+    }
+
+    function loadEntryCount() {
+      Promise.all([
+        loadSheet('Config', 'adminConfig'),
+        loadSheet('Users', 'adminUsers'),
+        loadSheet('Predictions', 'adminPredictions')
+      ]).then(function (loaded) {
+        var line = document.getElementById('entry-count');
+        if (!loaded[0].length && !loaded[1].length && !loaded[2].length) {
+          line.textContent = 'Could not read who has entered.';
+          missingEntrants = [];
+          entryReady = false;
+          return;
+        }
+        var round = '';
+        loaded[0].forEach(function (row) {
+          if (row.Key === 'CurrentRound' && row.Value) round = String(row.Value);
+        });
+        entryRound = round;
+        var entered = {};
+        loaded[2].forEach(function (row) {
+          if (round && String(row.Round) !== round) return;
+          var email = String(row.Email || '').trim().toLowerCase();
+          if (email) entered[email] = true;
+        });
+        var seen = {};
+        var people = [];
+        loaded[1].forEach(function (row) {
+          var email = String(row.Email || '').trim().toLowerCase();
+          var name = String(row.Name || '').trim();
+          if (!email || seen[email]) return;
+          seen[email] = true;
+          people.push({ name: name || email, email: email, entered: !!entered[email] });
+        });
+        people.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        var total = people.length;
+        var done = people.filter(function (person) { return person.entered; }).length;
+        missingEntrants = people.filter(function (person) { return !person.entered; });
+        line.textContent = done + ' out of ' + total + ' players have entered the current round';
+        entryReady = true;
+      });
+    }
+
+    function showMissing() {
+      if (!entryReady) return;
+      var root = document.getElementById('missing-popup');
+      var list = document.getElementById('missing-list');
+      var title = document.getElementById('missing-title');
+      list.textContent = '';
+      if (!missingEntrants.length) {
+        title.textContent = entryRound ? 'Everyone has entered ' + entryRound : 'Yet to enter';
+        var empty = document.createElement('li');
+        empty.textContent = 'Nobody registered is still to enter.';
+        list.appendChild(empty);
+      } else {
+        title.textContent = 'Yet to enter' + (entryRound ? ' ' + entryRound : '');
+        missingEntrants.forEach(function (person) {
+          var item = document.createElement('li');
+          item.textContent = person.name;
+          var mail = document.createElement('span');
+          mail.textContent = person.email;
+          item.appendChild(mail);
+          list.appendChild(item);
+        });
+      }
+      root.hidden = false;
+    }
   </script>
   <nav>
     <a href="index.html">Predict</a>
