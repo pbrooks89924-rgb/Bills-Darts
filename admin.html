@@ -399,9 +399,6 @@
         missingEntrants.forEach(function (person) {
           var item = document.createElement('li');
           item.textContent = person.name;
-          var mail = document.createElement('span');
-          mail.textContent = person.email;
-          item.appendChild(mail);
           list.appendChild(item);
         });
       }
