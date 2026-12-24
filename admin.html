@@ -377,7 +377,7 @@
         var total = people.length;
         var done = people.filter(function (person) { return person.entered; }).length;
         missingEntrants = people.filter(function (person) { return !person.entered; });
-        line.textContent = done + '/' + total + ' entered';
+        line.textContent = done + '/' + total + ' players have entered the current round';
         entryReady = true;
       });
     }
