@@ -183,6 +183,11 @@
       return node.innerHTML;
     }
 
+    function isTbc(match) {
+      const side = function (name) { return String(name || '').trim().toUpperCase() === 'TBC'; };
+      return side(match.Player1) || side(match.Player2);
+    }
+
     function renderMatches() {
       const container = document.getElementById('matches-container');
       if (!matches.length) {
@@ -194,7 +199,18 @@
         const saved = myPicks[String(m.MatchID)];
         const s1 = saved && Number.isFinite(saved[0]) ? Math.min(top, Math.max(0, saved[0])) : top;
         const s2 = saved && Number.isFinite(saved[1]) ? Math.min(top, Math.max(0, saved[1])) : top;
-        const frozen = predictionsLocked || matchDone(m);
+        const tbc = isTbc(m);
+        const frozen = predictionsLocked || matchDone(m) || tbc;
+        if (tbc) {
+          return `
+          <article class="match-card frozen" data-id="${esc(m.MatchID)}" data-frozen="1" data-tbc="1">
+            <p class="eyebrow">Not drawn yet</p>
+            <div class="vs-line">
+              <p class="pname">${esc(m.Player1)}</p>
+              <p class="pname right">${esc(m.Player2)}</p>
+            </div>
+          </article>`;
+        }
         return `
         <article class="match-card${frozen ? ' frozen' : ''}" data-id="${esc(m.MatchID)}" data-frozen="${frozen ? '1' : '0'}">
           <p class="eyebrow">First to ${esc(m.FirstTo)}${matchDone(m) ? ' · Finished' : ''}</p>
@@ -211,7 +227,7 @@
       }).join('');
       initWheels(container);
       const button = document.getElementById('submit-predictions');
-      const open = matches.some(function (match) { return !matchDone(match); });
+      const open = matches.some(function (match) { return !matchDone(match) && !isTbc(match); });
       if (button) button.disabled = predictionsLocked || !open;
     }
 

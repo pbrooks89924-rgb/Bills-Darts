@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <header>
@@ -55,9 +55,9 @@
         <button onclick="addMatch()">Add Match</button>
       </div>
       <p id="draw-note"></p>
-      <h3>Matches to submit</h3>
+      <h3>Matches</h3>
       <div id="match-list"></div>
-      <button onclick="submitMatches()" class="secondary">Submit all matches to sheet</button>
+      <button onclick="submitMatches()" class="secondary">Save draw</button>
       <div id="status"></div>
     </div>
   </div>
@@ -76,7 +76,13 @@
     let players = [];
     let eliminated = [];
     let matchesToAdd = [];
+    let saveArmed = false;
     const ROUNDS = ['Last32', 'Last16', 'QuarterFinal', 'SemiFinal', 'Final'];
+    const TBC = 'TBC';
+
+    function isTbc(name) {
+      return String(name || '').trim().toUpperCase() === TBC;
+    }
 
     function loserOf(match) {
       const completed = match.Completed === true || String(match.Completed).toLowerCase() === 'true';
@@ -105,11 +111,19 @@
     function stillAvailable() {
       const taken = new Set();
       matchesToAdd.forEach(function (match) {
-        taken.add(match.player1);
-        taken.add(match.player2);
+        if (!isTbc(match.player1)) taken.add(match.player1);
+        if (!isTbc(match.player2)) taken.add(match.player2);
       });
       const gone = new Set(eliminated);
       return players.filter(function (name) { return name && !taken.has(name) && !gone.has(name); }).sort(byName);
+    }
+
+    function optionsFor(match, side) {
+      const current = match[side];
+      const other = side === 'player1' ? match.player2 : match.player1;
+      const names = stillAvailable();
+      if (current && !isTbc(current) && names.indexOf(current) < 0) names.push(current);
+      return [TBC].concat(names.filter(function (name) { return name !== other; }).sort(byName));
     }
 
     function fillSelect(id, names, selected) {
@@ -131,23 +145,25 @@
       const left = stillAvailable();
       const form = document.getElementById('add-form');
       const note = document.getElementById('draw-note');
-      if (left.length < 2) {
+      if (!left.length) {
         form.classList.add('hidden');
-        note.textContent = 'No players left to draw.';
+        note.textContent = 'No players left to draw. Change a TBC below if one is still open.';
         pickerLock = false;
         return;
       }
       form.classList.remove('hidden');
       const p1 = document.getElementById('p1').value;
       const p2 = document.getElementById('p2').value;
-      const chosen1 = left.indexOf(p1) >= 0 ? p1 : left[0];
-      let chosen2 = left.indexOf(p2) >= 0 ? p2 : '';
+      const pool1 = [TBC].concat(left);
+      const chosen1 = pool1.indexOf(p1) >= 0 ? p1 : left[0];
+      const pool2 = [TBC].concat(left.filter(function (name) { return isTbc(chosen1) || name !== chosen1; }));
+      let chosen2 = pool2.indexOf(p2) >= 0 ? p2 : '';
       if (!chosen2 || chosen2 === chosen1) {
-        chosen2 = left.filter(function (name) { return name !== chosen1; })[0];
+        chosen2 = pool2.filter(function (name) { return name !== chosen1 && !isTbc(name); })[0] || TBC;
       }
-      fillSelect('p1', left, chosen1);
-      fillSelect('p2', left.filter(function (name) { return name !== chosen1; }), chosen2);
-      note.textContent = left.length + ' still to draw' + (eliminated.length ? '. ' + eliminated.length + ' already out.' : '');
+      fillSelect('p1', pool1, chosen1);
+      fillSelect('p2', pool2, chosen2);
+      note.textContent = left.length + ' still to draw' + (eliminated.length ? '. ' + eliminated.length + ' already out.' : '') + '. TBC can be filled in later.';
       pickerLock = false;
     }
 
@@ -172,9 +188,20 @@
         }
         eliminated = prior.map(loserOf).filter(Boolean);
         const current = await matchesFor(round);
+        if (current[0] && current[0].FirstTo) document.getElementById('firstTo').value = current[0].FirstTo;
         matchesToAdd = current.filter(function (match) { return match.Player1 && match.Player2; }).map(function (match) {
-          return { player1: match.Player1, player2: match.Player2 };
+          const done = match.Completed === true || String(match.Completed).toLowerCase() === 'true';
+          const scored = done || (match.Score1 !== '' && match.Score1 != null && match.Score2 !== '' && match.Score2 != null);
+          return {
+            player1: match.Player1,
+            player2: match.Player2,
+            saved: true,
+            scored: scored,
+            lock1: !isTbc(match.Player1),
+            lock2: !isTbc(match.Player2)
+          };
         });
+        saveArmed = false;
         document.getElementById('setup-card').classList.remove('hidden');
         renderList();
       } catch (e) {
@@ -186,11 +213,39 @@
       const left = stillAvailable();
       const p1 = document.getElementById('p1').value;
       const p2 = document.getElementById('p2').value;
-      if (!p1 || !p2 || p1 === p2 || left.indexOf(p1) < 0 || left.indexOf(p2) < 0) {
-        return popup('Pick two different players who are still in.');
+      if (!p1 || !p2 || (!isTbc(p1) && p1 === p2)) {
+        return popup('Pick two different sides.');
       }
-      matchesToAdd.push({ player1: p1, player2: p2 });
+      if ((!isTbc(p1) && left.indexOf(p1) < 0) || (!isTbc(p2) && left.indexOf(p2) < 0)) {
+        return popup('Pick players who are still in, or TBC.');
+      }
+      matchesToAdd.push({ player1: p1, player2: p2, saved: false, scored: false, lock1: false, lock2: false });
       renderList();
+    }
+
+    function sideNode(match, index, side) {
+      const value = match[side];
+      const locked = side === 'player1' ? match.lock1 : match.lock2;
+      if (locked) {
+        const name = document.createElement('span');
+        name.className = 'tie-name';
+        name.textContent = value;
+        return name;
+      }
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', side === 'player1' ? 'Player 1' : 'Player 2');
+      optionsFor(match, side).forEach(function (name) {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        if (name === value || (isTbc(name) && isTbc(value))) option.selected = true;
+        select.appendChild(option);
+      });
+      select.addEventListener('change', function () {
+        matchesToAdd[index][side] = select.value;
+        renderList();
+      });
+      return select;
     }
 
     function renderList() {
@@ -204,17 +259,29 @@
         matchesToAdd.forEach(function (match, index) {
           const row = document.createElement('div');
           row.className = 'match-row';
-          const name = document.createElement('span');
-          name.className = 'tie-name';
-          name.textContent = match.player1 + ' vs ' + match.player2;
-          const remove = document.createElement('span');
-          remove.className = 'remove';
-          remove.setAttribute('role', 'button');
-          remove.tabIndex = 0;
-          remove.textContent = 'Remove';
-          remove.addEventListener('click', function () { removeMatch(index); });
-          row.appendChild(name);
-          row.appendChild(remove);
+          const edit = document.createElement('div');
+          edit.className = 'tie-edit';
+          const vs = document.createElement('span');
+          vs.className = 'tie-vs';
+          vs.textContent = 'vs';
+          edit.appendChild(sideNode(match, index, 'player1'));
+          edit.appendChild(vs);
+          edit.appendChild(sideNode(match, index, 'player2'));
+          row.appendChild(edit);
+          if (!match.saved) {
+            const remove = document.createElement('span');
+            remove.className = 'remove';
+            remove.setAttribute('role', 'button');
+            remove.tabIndex = 0;
+            remove.textContent = 'Remove';
+            remove.addEventListener('click', function () { removeMatch(index); });
+            row.appendChild(remove);
+          } else {
+            const tag = document.createElement('span');
+            tag.className = 'remove';
+            tag.textContent = 'Saved';
+            row.appendChild(tag);
+          }
           list.appendChild(row);
         });
       }
@@ -228,6 +295,15 @@
 
     async function submitMatches() {
       if (!matchesToAdd.length) return popup('Add some matches first');
+      if (matchesToAdd.some(function (match) { return !match.player1 || !match.player2 || (!isTbc(match.player1) && match.player1 === match.player2); })) {
+        return popup('Each tie needs two different sides.');
+      }
+      if (matchesToAdd.some(function (match) { return match.scored; }) && !saveArmed) {
+        saveArmed = true;
+        popup('This round already has results. Saving the draw again clears them. Press save again only if you mean to.');
+        return;
+      }
+      saveArmed = false;
       const round = document.getElementById('round').value;
       const firstTo = parseInt(document.getElementById('firstTo').value);
       showStatus('Submitting...', '');
@@ -244,6 +320,12 @@
         });
         const data = await res.json();
         if (data.success) {
+          matchesToAdd.forEach(function (match) {
+            match.saved = true;
+            match.scored = false;
+            match.lock1 = !isTbc(match.player1);
+            match.lock2 = !isTbc(match.player2);
+          });
           showStatus(`Success! ${data.count} matches set for ${round}. Current round updated.`, 'success');
           renderList();
         } else {

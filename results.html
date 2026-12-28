@@ -73,9 +73,19 @@
       }
     }
 
+    function isTbc(match) {
+      const side = function (name) { return String(name || '').trim().toUpperCase() === 'TBC'; };
+      return side(match.Player1) || side(match.Player2);
+    }
+
     function renderMatches() {
       const container = document.getElementById('matches-container');
-      container.innerHTML = matches.map(m => {
+      const drawn = matches.filter(function (match) { return !isTbc(match); });
+      if (!drawn.length) {
+        container.innerHTML = '<p>No drawn matches yet.</p>';
+        return;
+      }
+      container.innerHTML = drawn.map(m => {
         const firstTo = Number(m.FirstTo) || 0;
         function scoreOrTop(value) {
           if (value === '' || value === undefined || value === null) return firstTo;

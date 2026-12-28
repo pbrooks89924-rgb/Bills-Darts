@@ -263,6 +263,27 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+.tie-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.tie-edit select {
+  min-height: 2.4rem;
+  margin: 0;
+  padding: 0.3rem 0.45rem;
+  flex: 1;
+}
+
+.tie-vs {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .score-inputs { display: flex; gap: 0.5rem; align-items: center; }
 .score-inputs input {
   width: 3.5rem;
