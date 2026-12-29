@@ -108,14 +108,23 @@ nav {
 
 nav a {
   flex: 1;
-  min-height: 3.5rem;
+  min-height: 3.6rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.12rem;
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 600;
+  line-height: 1.1;
+}
+
+nav a svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  display: block;
 }
 
 nav a.active { color: var(--accent); }
@@ -330,6 +339,63 @@ th { color: var(--muted); font-weight: 600; }
 
 .pin-total { font-weight: 700; }
 .rank { margin-right: 0.35rem; color: var(--muted); }
+
+.league-head { text-align: left; }
+.league-head h1,
+.league-head p.kicker { text-align: left; }
+.league-head p.kicker { margin: 0 0 0.15rem; }
+.league-head h1 { font-size: 2.7rem; }
+
+.score-line {
+  margin: 0 0 0.85rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.league-list { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.league-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.05rem;
+  background: rgba(24, 24, 28, 0.92);
+}
+
+.league-pos {
+  flex: none;
+  width: 1.35rem;
+  color: var(--muted);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.league-main { flex: 1; min-width: 0; }
+
+.league-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.league-bits {
+  margin: 0.18rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.league-total {
+  flex: none;
+  color: var(--accent);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
 
 .busy {
   position: fixed;
