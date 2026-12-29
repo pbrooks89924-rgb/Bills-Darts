@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=30">
+  <link rel="stylesheet" href="styles.css?v=31">
 </head>
 <body>
   <header>
@@ -38,13 +38,13 @@
     </form>
 
     <div id="predict-section" class="hidden">
-      <button type="button" id="history-link" class="history-link">View previous predictions</button>
+      <button type="button" id="history-link" class="history-link" disabled>View previous predictions</button>
       <div class="card">
         <h2 id="round-title">Make your predictions</h2>
         <p id="user-greeting"></p>
         <div id="matches-container"></div>
-        <button id="submit-predictions" type="button" onclick="submitPredictions()">Submit Predictions</button>
-        <button id="submit-changes" type="button" hidden onclick="submitPredictions()">Submit Changes?</button>
+        <button id="submit-predictions" type="button" onclick="submitPredictions()" disabled>Submit Predictions</button>
+        <button id="submit-changes" type="button" hidden disabled onclick="submitPredictions()">Submit Changes?</button>
         <div id="status"></div>
       </div>
     </div>
@@ -329,6 +329,8 @@
       const submit = document.getElementById('submit-predictions');
       const changes = document.getElementById('submit-changes');
       if (!submit || !changes) return;
+      const history = document.getElementById('history-link');
+      if (history) history.disabled = false;
       const open = matches.some(function (match) { return !matchDone(match) && !isTbc(match); });
       const already = Object.keys(myPicks).length > 0;
       if (already) {

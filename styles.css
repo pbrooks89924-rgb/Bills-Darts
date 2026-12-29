@@ -248,7 +248,8 @@ button {
 }
 
 button.is-used,
-button.is-used:disabled {
+button.is-used:disabled,
+button:disabled {
   background: #3a3a42;
   color: #9a9aa3;
 }
