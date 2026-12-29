@@ -441,19 +441,9 @@ button.not-you {
 }
 
 button.history-link {
-  display: block;
-  width: auto;
-  min-height: 0;
-  margin: 0 0 0.35rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+  text-align: center;
 }
 
 .history-card {
