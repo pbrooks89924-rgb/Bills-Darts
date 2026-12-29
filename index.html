@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
   <header>
@@ -26,12 +26,21 @@
 
     <div id="predict-section" class="hidden">
       <div class="card">
+        <button type="button" id="history-link" class="history-link">view previous predictions</button>
         <h2 id="round-title">Make your predictions</h2>
         <p id="user-greeting"></p>
         <div id="matches-container"></div>
         <button id="submit-predictions" onclick="submitPredictions()">Submit Predictions</button>
         <div id="status"></div>
       </div>
+    </div>
+  </div>
+
+  <div id="history-popup" class="site-popup" hidden onclick="if (event.target === this) this.hidden = true">
+    <div class="site-popup-card history-card" role="dialog" aria-modal="true">
+      <p id="history-title">Previous predictions</p>
+      <div id="history-list"></div>
+      <button type="button" onclick="document.getElementById('history-popup').hidden = true">Close</button>
     </div>
   </div>
 
@@ -309,6 +318,143 @@
     document.getElementById('user-email')?.addEventListener('blur', checkEmailOnBlur);
 
     init();
+
+    var HISTORY_ROUNDS = ['Last32', 'Last16', 'QuarterFinal', 'SemiFinal', 'Final'];
+    var HISTORY_LABELS = {
+      Last32: 'Last 32',
+      Last16: 'Last 16',
+      QuarterFinal: 'Quarter-final',
+      SemiFinal: 'Semi-final',
+      Final: 'Final'
+    };
+    var HISTORY_SHEET = 'https://docs.google.com/spreadsheets/d/1sMbwGymuC5pK1w8wVjNQTGtdMOV1NMYde6kIanjkv70/gviz/tq?tqx=out:json;responseHandler:';
+
+    function historyPoints(pick, match) {
+      if (!match || !matchDone(match)) return null;
+      var pred1 = Number(pick.score1);
+      var pred2 = Number(pick.score2);
+      var actual1 = Number(match.Score1);
+      var actual2 = Number(match.Score2);
+      if (pred1 === actual1 && pred2 === actual2) return 3;
+      var actualWinner = actual1 > actual2 ? 1 : 2;
+      var predWinner = pred1 > pred2 ? 1 : 2;
+      return actualWinner === predWinner ? 1 : 0;
+    }
+
+    function loadHistorySheet() {
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(rows) {
+          if (done) return;
+          done = true;
+          resolve(rows || []);
+        }
+        window.historyPicks = function (response) {
+          var rows = [];
+          try {
+            var cols = (response.table && response.table.cols) || [];
+            var labels = cols.map(function (col) { return col.label || col.id; });
+            ((response.table && response.table.rows) || []).forEach(function (row) {
+              var obj = {};
+              labels.forEach(function (label, index) {
+                var cell = row.c && row.c[index];
+                obj[label] = cell ? cell.v : '';
+              });
+              rows.push(obj);
+            });
+          } catch (e) {}
+          finish(rows);
+        };
+        var script = document.createElement('script');
+        script.src = HISTORY_SHEET + 'historyPicks&headers=1&sheet=Predictions';
+        script.onerror = function () { finish([]); };
+        document.head.appendChild(script);
+        setTimeout(function () { finish([]); }, 8000);
+      });
+    }
+
+    function renderHistory(groups) {
+      var list = document.getElementById('history-list');
+      list.textContent = '';
+      if (!groups.length) {
+        var empty = document.createElement('p');
+        empty.className = 'history-empty';
+        empty.textContent = 'No predictions from earlier rounds.';
+        list.appendChild(empty);
+        return;
+      }
+      groups.forEach(function (group) {
+        var heading = document.createElement('h3');
+        heading.textContent = HISTORY_LABELS[group.round] || group.round;
+        list.appendChild(heading);
+        group.rows.forEach(function (row) {
+          var line = document.createElement('div');
+          line.className = 'history-row';
+          var name = document.createElement('span');
+          name.textContent = row.player1 + ' ' + row.score1 + '-' + row.score2 + ' ' + row.player2;
+          line.appendChild(name);
+          if (row.points !== null) {
+            var pts = document.createElement('span');
+            pts.className = 'history-pts';
+            pts.textContent = row.points;
+            line.appendChild(pts);
+          }
+          list.appendChild(line);
+        });
+      });
+    }
+
+    async function showHistory() {
+      var popupEl = document.getElementById('history-popup');
+      var list = document.getElementById('history-list');
+      popupEl.hidden = false;
+      list.textContent = 'Loading…';
+      if (!currentUser || !currentUser.email) {
+        list.textContent = 'Sign in first.';
+        return;
+      }
+      var earlier = HISTORY_ROUNDS.slice(0, Math.max(0, HISTORY_ROUNDS.indexOf(currentRound)));
+      if (!earlier.length) {
+        renderHistory([]);
+        return;
+      }
+      try {
+        var loaded = await Promise.all([loadHistorySheet()].concat(earlier.map(function (round) {
+          return fetch(SCRIPT_URL + '?action=matches&round=' + encodeURIComponent(round)).then(function (res) { return res.json(); });
+        })));
+        var email = String(currentUser.email).toLowerCase();
+        var byRound = {};
+        loaded[0].forEach(function (row) {
+          if (String(row.Email || '').toLowerCase() !== email) return;
+          var round = String(row.Round || '');
+          if (earlier.indexOf(round) < 0) return;
+          if (!byRound[round]) byRound[round] = [];
+          byRound[round].push(row);
+        });
+        var groups = earlier.map(function (round, index) {
+          var matchRows = Array.isArray(loaded[index + 1]) ? loaded[index + 1] : [];
+          var matchById = {};
+          matchRows.forEach(function (match) { matchById[String(match.MatchID)] = match; });
+          var rows = (byRound[round] || []).map(function (pick) {
+            var match = matchById[String(pick.MatchID)] || null;
+            return {
+              player1: match ? match.Player1 : 'Match',
+              player2: match ? match.Player2 : '',
+              score1: Number(pick.PredScore1),
+              score2: Number(pick.PredScore2),
+              order: match ? matchRows.indexOf(match) : 999,
+              points: historyPoints({ score1: pick.PredScore1, score2: pick.PredScore2 }, match)
+            };
+          }).sort(function (a, b) { return a.order - b.order; });
+          return { round: round, rows: rows };
+        }).filter(function (group) { return group.rows.length; });
+        renderHistory(groups);
+      } catch (e) {
+        list.textContent = 'Could not load earlier predictions.';
+      }
+    }
+
+    document.getElementById('history-link').addEventListener('click', showHistory);
   </script>
   <nav>
     <a href="index.html" class="active">Predict</a>
