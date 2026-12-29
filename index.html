@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=28">
 </head>
 <body>
   <header>
@@ -389,26 +389,25 @@
         list.appendChild(heading);
         group.rows.forEach(function (row) {
           var line = document.createElement('div');
-          var tone = row.points === null ? 'pending' : String(row.points);
-          line.className = 'history-row tone-' + tone;
+          var tone = row.points === 3 ? '#3ddc84' : row.points === 1 ? '#f5c518' : row.points === 0 ? '#ff4d4d' : '#9a9aa3';
+          line.className = 'history-row';
+          line.style.color = tone;
           var left = document.createElement('span');
-          left.className = 'pname';
+          left.className = 'h-name left';
           left.textContent = row.player1;
           var score = document.createElement('span');
-          score.className = 'history-score';
+          score.className = 'h-score';
           score.textContent = row.score1 + '-' + row.score2;
           var right = document.createElement('span');
-          right.className = 'pname right';
+          right.className = 'h-name right';
           right.textContent = row.player2;
           line.appendChild(left);
           line.appendChild(score);
           line.appendChild(right);
-          if (row.points !== null) {
-            var pts = document.createElement('span');
-            pts.className = 'history-pts';
-            pts.textContent = row.points;
-            line.appendChild(pts);
-          }
+          var pts = document.createElement('span');
+          pts.className = 'h-pts';
+          pts.textContent = row.points === null ? '' : String(row.points);
+          line.appendChild(pts);
           list.appendChild(line);
         });
       });
