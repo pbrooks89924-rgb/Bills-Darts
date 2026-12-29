@@ -243,6 +243,12 @@ button {
   margin-top: 0.75rem;
 }
 
+button.is-used,
+button.is-used:disabled {
+  background: #3a3a42;
+  color: #9a9aa3;
+}
+
 .remove {
   flex: none;
   margin: 0;
