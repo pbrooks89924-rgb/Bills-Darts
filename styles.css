@@ -213,7 +213,11 @@ nav a.active { color: var(--accent); }
   line-height: 1.35;
 }
 .score-key + .score-key { margin-top: 0.15rem; }
-.score-key:last-of-type { margin-bottom: 0.8rem; }
+.notice {
+  margin: 0.9rem 0 0;
+  color: var(--text);
+  font-weight: 600;
+}
 
 h2 {
   margin: 0 0 0.75rem;

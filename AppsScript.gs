@@ -201,12 +201,15 @@ function getLeaderboard(ss) {
 }
 
 function getUser(ss, email) {
-  if (!email) return null;
+  const wanted = String(email || '').trim().toLowerCase();
+  if (!wanted) return null;
   const sheet = ss.getSheetByName(SHEET_NAMES.USERS);
   if (!sheet) return null;
   const data = sheet.getDataRange().getValues();
   for (let i = 1; i < data.length; i++) {
-    if (data[i][0] === email) return { email: data[i][0], name: data[i][1] };
+    if (String(data[i][0]).trim().toLowerCase() === wanted) {
+      return { email: wanted, name: data[i][1] };
+    }
   }
   return null;
 }
@@ -217,17 +220,14 @@ function registerEntrant(ss, data) {
   if (!email || !name) return { error: 'Name and email required' };
   const users = ss.getSheetByName(SHEET_NAMES.USERS);
   const userData = users.getDataRange().getValues();
-  let exists = false;
   for (let i = 1; i < userData.length; i++) {
-    if (String(userData[i][0]).toLowerCase() === email) {
-      users.getRange(i + 1, 2).setValue(name);
-      exists = true;
-      break;
+    if (String(userData[i][0]).trim().toLowerCase() === email) {
+      return { success: true, existing: true, email: email, name: userData[i][1] };
     }
   }
-  if (!exists) users.appendRow([email, name]);
+  users.appendRow([email, name]);
   rebuildLeaderboard(ss);
-  return { success: true, email: email, name: name };
+  return { success: true, existing: false, email: email, name: name };
 }
 
 function sortLeaderboard(rows) {
@@ -290,24 +290,26 @@ function submitPredictions(ss, data) {
   const done = completedMatchIds(ss, round);
   // Save/update user
   const users = ss.getSheetByName(SHEET_NAMES.USERS);
+  let storedName = String(name || '').trim();
   let userExists = false;
+  const wanted = String(email || '').trim().toLowerCase();
   const userData = users.getDataRange().getValues();
   for (let i = 1; i < userData.length; i++) {
-    if (userData[i][0] === email) {
-      users.getRange(i + 1, 2).setValue(name);
+    if (String(userData[i][0]).trim().toLowerCase() === wanted) {
+      storedName = String(userData[i][1] || storedName);
       userExists = true;
       break;
     }
   }
   if (!userExists) {
-    users.appendRow([email, name]);
+    users.appendRow([wanted, storedName]);
   }
   
   // Replace only predictions for matches that are not finished
   const preds = ss.getSheetByName(SHEET_NAMES.PREDICTIONS);
   const predData = preds.getDataRange().getValues();
   for (let i = predData.length - 1; i >= 1; i--) {
-    if (predData[i][1] === email && predData[i][7] === round && !done[String(predData[i][3])]) {
+    if (String(predData[i][1]).trim().toLowerCase() === wanted && predData[i][7] === round && !done[String(predData[i][3])]) {
       preds.deleteRow(i + 1);
     }
   }
@@ -315,7 +317,7 @@ function submitPredictions(ss, data) {
   const timestamp = new Date();
   predictions.forEach(p => {
     if (done[String(p.matchId)]) return;
-    preds.appendRow([timestamp, email, name, p.matchId, p.score1, p.score2, 0, round]);
+    preds.appendRow([timestamp, wanted, storedName, p.matchId, p.score1, p.score2, 0, round]);
   });
   
   recalculatePointsForRound(ss, round);
