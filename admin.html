@@ -268,7 +268,8 @@
           edit.appendChild(vs);
           edit.appendChild(sideNode(match, index, 'player2'));
           row.appendChild(edit);
-          if (!match.saved) {
+          const openTie = !match.saved || isTbc(match.player1) || isTbc(match.player2) || !match.lock1 || !match.lock2;
+          if (openTie) {
             const remove = document.createElement('span');
             remove.className = 'remove';
             remove.setAttribute('role', 'button');
@@ -289,7 +290,19 @@
     }
 
     function removeMatch(i) {
-      matchesToAdd.splice(i, 1);
+      const match = matchesToAdd[i];
+      const laterNamed = matchesToAdd.slice(i + 1).some(function (other) {
+        return other.saved && !isTbc(other.player1) && !isTbc(other.player2);
+      });
+      if (match.saved && laterNamed) {
+        match.player1 = TBC;
+        match.player2 = TBC;
+        match.lock1 = false;
+        match.lock2 = false;
+        popup('Reset to TBC. A named tie comes after it, so deleting it would move the picks.');
+      } else {
+        matchesToAdd.splice(i, 1);
+      }
       renderList();
     }
 
