@@ -340,12 +340,6 @@ th { color: var(--muted); font-weight: 600; }
 .pin-total { font-weight: 700; }
 .rank { margin-right: 0.35rem; color: var(--muted); }
 
-.league-head { text-align: left; }
-.league-head h1,
-.league-head p.kicker { text-align: left; }
-.league-head p.kicker { margin: 0 0 0.15rem; }
-.league-head h1 { font-size: 2.7rem; }
-
 .score-line {
   margin: 0 0 0.85rem;
   color: var(--muted);
