@@ -461,19 +461,27 @@ th { color: var(--muted); font-weight: 600; }
   cursor: pointer;
 }
 
-#missing-list {
+#missing-list,
+#partial-list {
   list-style: none;
   margin: 0 0 0.85rem;
   padding: 0;
-  max-height: 50vh;
+  max-height: 40vh;
   overflow: auto;
   text-align: left;
 }
 
-#missing-list li {
+#missing-list li,
+#partial-list li {
   padding: 0.4rem 0;
   border-bottom: 1px solid var(--border);
   font-weight: 600;
+}
+
+#partial-title {
+  margin: 0.35rem 0 0.35rem;
+  text-align: left;
+  font-size: 0.95rem;
 }
 
 #missing-list span {
