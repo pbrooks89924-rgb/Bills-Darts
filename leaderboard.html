@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Leaderboard - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=33">
+  <link rel="stylesheet" href="styles.css?v=34">
 </head>
 <body>
   <header>
@@ -216,15 +216,9 @@
           pos.textContent = String(index + 1);
           const main = document.createElement('div');
           main.className = 'league-main';
-          const name = document.createElement(picksLocked ? 'button' : 'p');
+          const name = document.createElement('p');
           name.className = 'league-name';
           name.textContent = row.Name || '';
-          if (picksLocked) {
-            name.type = 'button';
-            name.addEventListener('click', function () {
-              showPicks({ name: row.Name || '', email: row.Email || '' });
-            });
-          }
           const bits = document.createElement('p');
           bits.className = 'league-bits';
           bits.textContent = ROUND_SHORT.map(function (round) {
@@ -237,6 +231,19 @@
           main.appendChild(bits);
           card.appendChild(pos);
           card.appendChild(main);
+          if (picksLocked) {
+            card.classList.add('is-open');
+            card.tabIndex = 0;
+            card.setAttribute('role', 'button');
+            card.addEventListener('click', function () {
+              showPicks({ name: row.Name || '', email: row.Email || '' });
+            });
+            const go = document.createElement('span');
+            go.className = 'league-go';
+            go.setAttribute('aria-hidden', 'true');
+            go.textContent = '›';
+            card.appendChild(go);
+          }
           card.appendChild(total);
           container.appendChild(card);
         });

@@ -386,22 +386,14 @@ th { color: var(--muted); font-weight: 600; }
   line-height: 1.2;
 }
 
-button.league-name {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 1.22rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.14em;
+.league-row.is-open { cursor: pointer; }
+
+.league-go {
+  flex: none;
+  margin-right: -0.15rem;
+  color: var(--muted);
+  font-size: 1.7rem;
+  line-height: 0.7;
 }
 
 .league-bits {
