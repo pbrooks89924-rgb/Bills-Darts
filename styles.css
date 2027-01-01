@@ -386,6 +386,24 @@ th { color: var(--muted); font-weight: 600; }
   line-height: 1.2;
 }
 
+button.league-name {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
 .league-bits {
   margin: 0.18rem 0 0;
   color: var(--muted);

@@ -553,6 +553,9 @@
           }).sort(function (a, b) { return a.order - b.order; });
           return { round: round, rows: rows };
         }).filter(function (group) { return group.rows.length; });
+        groups.sort(function (a, b) {
+          return HISTORY_ROUNDS.indexOf(a.round) - HISTORY_ROUNDS.indexOf(b.round);
+        });
         renderHistory(groups);
       } catch (e) {
         list.textContent = 'Could not load earlier predictions.';

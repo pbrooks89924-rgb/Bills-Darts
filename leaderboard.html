@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Leaderboard - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
   <header>
@@ -18,14 +18,189 @@
     <div class="league-list" id="lb-container"></div>
   </div>
 
+  <div id="picks-popup" class="site-popup" hidden onclick="if (event.target === this) this.hidden = true">
+    <div class="site-popup-card history-card" role="dialog" aria-modal="true">
+      <p id="picks-title">Predictions</p>
+      <div id="picks-list"></div>
+      <button type="button" onclick="document.getElementById('picks-popup').hidden = true">Close</button>
+    </div>
+  </div>
+
   <script src="config.js?v=3"></script>
   <script src="busy.js?v=2"></script>
   <script>
+    var ROUNDS = ['Last32', 'Last16', 'QuarterFinal', 'SemiFinal', 'Final'];
+    var ROUND_LABELS = {
+      Last32: 'Last 32',
+      Last16: 'Last 16',
+      QuarterFinal: 'Quarter-final',
+      SemiFinal: 'Semi-final',
+      Final: 'Final'
+    };
+    var ROUND_SHORT = [
+      ['Last32', 'L32'],
+      ['Last16', 'L16'],
+      ['QuarterFinal', 'QF'],
+      ['SemiFinal', 'SF'],
+      ['Final', 'F']
+    ];
+    var picksLocked = false;
+    var currentRound = 'Last32';
+    var sheetCache = null;
+
+    function matchDone(match) {
+      if (!match) return false;
+      var completed = match.Completed === true || String(match.Completed).toLowerCase() === 'true';
+      if (!completed) return false;
+      var s1 = Number(match.Score1);
+      var s2 = Number(match.Score2);
+      var firstTo = Number(match.FirstTo) || 0;
+      if (!Number.isFinite(s1) || !Number.isFinite(s2)) return false;
+      return Math.max(s1, s2) === firstTo && Math.min(s1, s2) < firstTo;
+    }
+
+    function loadGviz(name, handler) {
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(rows) {
+          if (done) return;
+          done = true;
+          resolve(rows || []);
+        }
+        window[handler] = function (response) {
+          var rows = [];
+          try {
+            var cols = (response.table && response.table.cols) || [];
+            var labels = cols.map(function (col) { return col.label || col.id; });
+            ((response.table && response.table.rows) || []).forEach(function (row) {
+              var obj = {};
+              labels.forEach(function (label, index) {
+                var cell = row.c && row.c[index];
+                obj[label] = cell ? cell.v : '';
+              });
+              rows.push(obj);
+            });
+          } catch (e) {}
+          finish(rows);
+        };
+        var script = document.createElement('script');
+        script.src = 'https://docs.google.com/spreadsheets/d/1sMbwGymuC5pK1w8wVjNQTGtdMOV1NMYde6kIanjkv70/gviz/tq?tqx=out:json;responseHandler:' + handler + '&headers=1&sheet=' + encodeURIComponent(name);
+        script.onerror = function () { finish([]); };
+        document.head.appendChild(script);
+        setTimeout(function () { finish([]); }, 8000);
+      });
+    }
+
+    function loadSheets() {
+      if (!sheetCache) sheetCache = Promise.all([loadGviz('Predictions', 'lbPreds'), loadGviz('Matches', 'lbMatches')]);
+      return sheetCache;
+    }
+
+    function pointsFor(pred1, pred2, match) {
+      if (!matchDone(match)) return null;
+      var actual1 = Number(match.Score1);
+      var actual2 = Number(match.Score2);
+      if (pred1 === actual1 && pred2 === actual2) return 3;
+      var actualWinner = actual1 > actual2 ? 1 : 2;
+      var predWinner = pred1 > pred2 ? 1 : 2;
+      return actualWinner === predWinner ? 1 : 0;
+    }
+
+    function renderPicks(name, groups) {
+      var list = document.getElementById('picks-list');
+      list.textContent = '';
+      document.getElementById('picks-title').textContent = name;
+      if (!groups.length) {
+        var empty = document.createElement('p');
+        empty.className = 'history-empty';
+        empty.textContent = 'No predictions yet.';
+        list.appendChild(empty);
+        return;
+      }
+      groups.forEach(function (group) {
+        var heading = document.createElement('h3');
+        heading.textContent = ROUND_LABELS[group.round] || group.round;
+        list.appendChild(heading);
+        group.rows.forEach(function (row) {
+          var line = document.createElement('div');
+          var tone = row.points === 3 ? '#3ddc84' : row.points === 1 ? '#f5c518' : row.points === 0 ? '#ff4d4d' : '#9a9aa3';
+          line.className = 'history-row';
+          line.style.color = tone;
+          var left = document.createElement('span');
+          left.className = 'h-name left';
+          left.textContent = row.player1;
+          var score = document.createElement('span');
+          score.className = 'h-score';
+          score.textContent = row.score1 + '-' + row.score2;
+          var right = document.createElement('span');
+          right.className = 'h-name right';
+          right.textContent = row.player2;
+          var pts = document.createElement('span');
+          pts.className = 'h-pts';
+          pts.textContent = row.points === null ? '' : String(row.points);
+          line.appendChild(left);
+          line.appendChild(score);
+          line.appendChild(right);
+          line.appendChild(pts);
+          list.appendChild(line);
+        });
+      });
+    }
+
+    async function showPicks(person) {
+      var popupEl = document.getElementById('picks-popup');
+      var list = document.getElementById('picks-list');
+      document.getElementById('picks-title').textContent = person.name;
+      list.textContent = 'Loading…';
+      popupEl.hidden = false;
+      try {
+        var loaded = await loadSheets();
+        var email = String(person.email || '').toLowerCase();
+        var preds = loaded[0].filter(function (row) {
+          return String(row.Email || '').toLowerCase() === email;
+        });
+        var matches = loaded[1];
+        var latest = ROUNDS.indexOf(currentRound);
+        if (latest < 0) latest = ROUNDS.length - 1;
+        var groups = [];
+        for (var i = latest; i >= 0; i--) {
+          var round = ROUNDS[i];
+          var roundMatches = matches.filter(function (match) { return String(match.Round) === round; });
+          var byId = {};
+          preds.forEach(function (row) {
+            if (String(row.Round) !== round || !row.MatchID) return;
+            byId[String(row.MatchID)] = row;
+          });
+          var rows = roundMatches.filter(function (match) { return byId[String(match.MatchID)]; }).map(function (match) {
+            var pick = byId[String(match.MatchID)];
+            var score1 = Number(pick.PredScore1);
+            var score2 = Number(pick.PredScore2);
+            return {
+              player1: match.Player1,
+              player2: match.Player2,
+              score1: score1,
+              score2: score2,
+              points: pointsFor(score1, score2, match)
+            };
+          });
+          if (rows.length) groups.push({ round: round, rows: rows });
+        }
+        renderPicks(person.name, groups);
+      } catch (e) {
+        list.textContent = 'Could not load predictions.';
+      }
+    }
+
     async function loadLeaderboard() {
       const container = document.getElementById('lb-container');
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=leaderboard`);
-        const data = await res.json();
+        const loaded = await Promise.all([
+          fetch(`${SCRIPT_URL}?action=leaderboard`).then(function (res) { return res.json(); }),
+          fetch(`${SCRIPT_URL}?action=config`).then(function (res) { return res.json(); }).catch(function () { return {}; })
+        ]);
+        const data = loaded[0];
+        picksLocked = loaded[1] && loaded[1].predictionsLocked === true;
+        currentRound = (loaded[1] && loaded[1].currentRound) || 'Last32';
         container.replaceChildren();
         if (!data.length) {
           const empty = document.createElement('p');
@@ -33,13 +208,6 @@
           container.appendChild(empty);
           return;
         }
-        const rounds = [
-          ['Last32', 'L32'],
-          ['Last16', 'L16'],
-          ['QuarterFinal', 'QF'],
-          ['SemiFinal', 'SF'],
-          ['Final', 'F']
-        ];
         data.forEach(function (row, index) {
           const card = document.createElement('article');
           card.className = 'league-row';
@@ -48,12 +216,18 @@
           pos.textContent = String(index + 1);
           const main = document.createElement('div');
           main.className = 'league-main';
-          const name = document.createElement('p');
+          const name = document.createElement(picksLocked ? 'button' : 'p');
           name.className = 'league-name';
           name.textContent = row.Name || '';
+          if (picksLocked) {
+            name.type = 'button';
+            name.addEventListener('click', function () {
+              showPicks({ name: row.Name || '', email: row.Email || '' });
+            });
+          }
           const bits = document.createElement('p');
           bits.className = 'league-bits';
-          bits.textContent = rounds.map(function (round) {
+          bits.textContent = ROUND_SHORT.map(function (round) {
             return round[1] + ' ' + (row[round[0]] || 0);
           }).join(' · ');
           const total = document.createElement('span');
