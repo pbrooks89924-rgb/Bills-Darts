@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Leaderboard - Bills Darts Predictor</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=35">
 </head>
 <body>
   <header>
@@ -219,6 +219,13 @@
           const name = document.createElement('p');
           name.className = 'league-name';
           name.textContent = row.Name || '';
+          if (picksLocked) {
+            const go = document.createElement('span');
+            go.className = 'league-go';
+            go.setAttribute('aria-hidden', 'true');
+            go.textContent = '↗';
+            name.appendChild(go);
+          }
           const bits = document.createElement('p');
           bits.className = 'league-bits';
           bits.textContent = ROUND_SHORT.map(function (round) {
@@ -238,11 +245,6 @@
             card.addEventListener('click', function () {
               showPicks({ name: row.Name || '', email: row.Email || '' });
             });
-            const go = document.createElement('span');
-            go.className = 'league-go';
-            go.setAttribute('aria-hidden', 'true');
-            go.textContent = '›';
-            card.appendChild(go);
           }
           card.appendChild(total);
           container.appendChild(card);
